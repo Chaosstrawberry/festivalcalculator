@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Café Kasse Pro</title>
+
+<style>
+:root {
+    --bg: #07080d;
+    --glass-card: rgba(22, 26, 41, 0.45);
+    --glass-input: rgba(10, 12, 20, 0.7);
+    --glass-hover: rgba(255, 255, 255, 0.08);
+    --accent: #4f8cff;
+    --accent-glow: rgba(79, 140, 255, 0.3);
+    --danger: #ff4d4d;
+    --success: #4ade80;
+    --text: #ffffff;
+    --text-secondary: #a1aab9;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-glow: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="light"] {
+    --bg: #f4f6fa;
+    --glass-card: rgba(255, 255, 255, 0.85);
+    --glass-input: rgba(255, 255, 255, 1);
+    --glass-hover: rgba(0, 0, 0, 0.05);
+    --accent: #2563eb;
+    --accent-glow: rgba(37, 99, 235, 0.15);
+    --danger: #dc2626;
+    --success: #16a34a;
+    --text: #0f172a;
+    --text-secondary: #64748b;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-glow: rgba(0, 0, 0, 0.04);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent; 
+    touch-action: manipulation;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    padding-top: calc(52px + env(safe-area-inset-top)); 
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-left: 8px;
+    padding-right: 8px;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+.liquid-bg {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    z-index: -1;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, #0f1222 0%, #07080d 100%);
+}
+[data-theme="light"] .liquid-bg {
+    background: radial-gradient(circle at 50% 50%, #eef2f7 0%, #f4f6fa 100%);
+}
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.12;
+}
+.blob-1 { width: 200px; height: 200px; background: var(--accent); top: -30px; right: -30px; }
+.blob-2 { width: 280px; height: 280px; background: #9d4edd; bottom: -60px; left: -80px; }
+
+.container {
+    max-width: 420px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.glass {
+    background: var(--glass-card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.app-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 150;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: calc(6px + env(safe-area-inset-top)) 10px 6px 10px;
+    height: calc(46px + env(safe-area-inset-top));
+}
+
+.app-title {
+    font-size: 17px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    user-select: none;
+}
+
+.header-actions { display: flex; gap: 4px; align-items: center; }
+
+.control-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 30px;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+[data-theme="light"] .control-pill { background: rgba(0, 0, 0, 0.04); }
+
+.total-card {
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.total-label {
+    color: var(--text-secondary);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+.total {
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.change-section {
+    padding: 10px;
+}
+.change-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin-top: 4px;
+}
+.change-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--glass-input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+.change-result {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 125px;
+    text-align: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.change-result.positive { color: var(--success); border-color: rgba(74, 222, 128, 0.2); background: rgba(74, 222, 128, 0.03); }
+.change-result.negative { color: var(--danger); border-color: rgba(255, 77, 77, 0.2); background: rgba(255, 77, 77, 0.03); }
+
+/* Horizontal scrollable row for small phones */
+.quick-cash-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.quick-cash-row::-webkit-scrollbar { display: none; }
+.cash-btn {
+    flex: 1;
+    min-width: 55px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+[data-theme="light"] .cash-btn { background: rgba(0, 0, 0, 0.03); }
+.cash-btn:active { background: var(--accent); color: white; }
+
+.breakdown {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+.breakdown-title { font-size: 10px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.breakdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.denom {
+    background: var(--glass-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 2px;
+    font-size: 10px;
+    display: flex; flex-direction: column; align-items: center;
+}
+.denom-value { font-weight: 700; color: var(--accent); }
+
+.items {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.item-card {
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.item-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.item-meta-row { display: flex; align-items: center; gap: 4px; }
+.item-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-price { color: var(--text-secondary); font-size: 10px; }
+.item-subtotal { color: var(--accent); font-size: 10px; font-weight: 700; }
+
+.item-trash-btn {
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text-secondary); opacity: 0.4; padding: 2px;
+    display: flex; align-items: center;
+}
+.item-trash-btn:active { color: var(--danger); opacity: 1; }
+
+.counter-capsule {
+    display: flex; align-items: center;
+    background: rgba(0, 0, 0, 0.15); border: 1px solid var(--border);
+    border-radius: 30px; padding: 1px; gap: 2px;
+}
+[data-theme="light"] .counter-capsule { background: rgba(0, 0, 0, 0.03); }
+.counter-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--glass-input); border: 1px solid var(--border); color: var(--text);
+    font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+}
+.counter-btn:active { background: var(--accent); color: white; }
+.counter-value { font-size: 13px; font-weight: 800; min-width: 16px; text-align: center; }
+
+/* Modals & Bottom Drawers */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(4, 5, 10, 0.5); backdrop-filter: blur(4px);
+    z-index: 200; opacity: 0; visibility: hidden;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.modal-overlay.active { opacity: 1; visibility: visible; }
+
+.add-drawer {
+    width: 100%; max-width: 420px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-top-left-radius: 16px; border-top-right-radius: 16px;
+    padding: 16px calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.2);
+    transform: translateY(100%);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-overlay.active .add-drawer { transform: translateY(0); }
+
+#modalOverlay { align-items: center; }
+#modalOverlay .add-drawer { border-radius: 16px; transform: translateY(15px); padding: 16px; width: calc(100% - 16px); }
+#modalOverlay.active .add-drawer { transform: translateY(0); }
+
+.drawer-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; text-align: center; letter-spacing: -0.2px; }
+.drawer-section-title { font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin: 12px 0 6px 0; border-top: 1px solid var(--border); padding-top: 8px; letter-spacing: 0.5px; }
+
+.segmented-control {
+    display: flex;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+[data-theme="light"] .segmented-control { background: rgba(0, 0, 0, 0.04); }
+.segment-btn {
+    flex: 1;
+    background: transparent; border: none;
+    color: var(--text-secondary);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.segment-btn.active {
+    background: var(--glass-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+[data-theme="light"] .segment-btn.active { background: #ffffff; }
+
+.preset-list-container {
+    max-height: 110px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.15);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 8px;
+}
+[data-theme="light"] .preset-list-container { background: rgba(0,0,0,0.02); }
+.preset-list-empty { padding: 12px; text-align: center; color: var(--text-secondary); font-size: 11px; font-style: italic; }
+.preset-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; border-radius: 6px; margin-bottom: 3px;
+    background: var(--glass-card);
+}
+.preset-row:last-child { margin-bottom: 0; }
+.preset-load-btn {
+    background: transparent; border: none; color: var(--text);
+    font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; flex: 1;
+}
+
+.input-group { margin-bottom: 8px; }
+.input-group-row { display: flex; gap: 6px; }
+.input-label { font-size: 9px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 3px; display: block; }
+.add-drawer input {
+    width: 100%; background: var(--glass-input); border: 1px solid var(--border);
+    color: var(--text); padding: 8px; border-radius: 6px; outline: none; font-size: 13px;
+}
+
+.add-btn { width: 100%; background: var(--accent); color: white; padding: 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-top: 4px; border: none; cursor: pointer; }
+.sec-btn { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); }
+[data-theme="light"] .sec-btn { background: rgba(0,0,0,0.02); }
+
+.floating-btn {
+    position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); right: 10px;
+    width: 46px; height: 46px; background: linear-gradient(135deg, var(--accent) 0%, #3a76e8 100%);
+    color: white; border-radius: 50%; font-size: 24px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(79, 140, 255, 0.25); z-index: 100; cursor: pointer; border: 1px solid rgba(255,255,255,0.1);
+}
+
+.reset-container { display: flex; gap: 4px; margin-top: 2px; }
+.reset-btn {
+    width: 100%; background: rgba(255, 77, 77, 0.08); border: 1px solid rgba(255, 77, 77, 0.12);
+    color: var(--danger); padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.clear-btn { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: var(--text); }
+
+.toast-container { position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 300; pointer-events: none; width: calc(100% - 24px); max-width: 300px; }
+.toast { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+
+@media(max-width:360px) {
+    .total { font-size: 22px; }
+    .breakdown-grid { grid-template-columns: repeat(3, 1fr); }
+    .change-row { flex-direction: column; align-items: stretch; }
+    .change-result { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="liquid-bg"><div class="blob blob-1"></div><div class="blob blob-2"></div></div>
+
+<div class="app-header">
+    <div class="app-title">Café Kasse</div>
+    <div class="header-actions">
+        <button class="control-pill" id="fullscreenBtn">⛶ Fullscreen</button>
+        <button class="control-pill" id="settingsBtn">⚙</button>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="container">
+    <div class="total-card glass">
+        <div class="total-label" id="lang-total-label">Gesamtsumme</div>
+        <div class="total" id="total">€0.00</div>
+    </div>
+
+    <div class="change-section glass">
+        <div class="total-label" id="lang-given-label">Gegeben</div>
+        <div class="change-row">
+            <input id="paidAmount" type="number" step="0.01" placeholder="€ Betrag" class="change-input" autocomplete="off">
+            <div id="changeResult" class="change-result">Rückgeld: €0.00</div>
+        </div>
+        <div class="quick-cash-row">
+            <button class="cash-btn" data-amount="5">+5€</button>
+            <button class="cash-btn" data-amount="10">+10€</button>
+            <button class="cash-btn" data-amount="20">+20€</button>
+            <button class="cash-btn" data-amount="50">+50€</button>
+        </div>
+    
+        <div id="breakdown" class="breakdown" style="display:none;">
+            <div class="breakdown-title" id="lang-breakdown-title">💰 Wechselgeld Aufteilung</div>
+            <div id="breakdownGrid" class="breakdown-grid"></div>
+        </div>
+    </div>
+
+    <div class="items" id="items"></div>
+
+    <div class="reset-container">
+        <button class="reset-btn" id="deleteAllBtn">Delete All</button>
+        <button class="reset-btn clear-btn" id="clearCountsBtn">Clear</button>
+    </div>
+</div>
+
+<div class="floating-btn" id="openModalBtn">+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="add-drawer">
+        <div class="drawer-title" id="lang-modal-title">Neues Produkt hinzufügen</div>
+        <div class="input-group">
+            <label class="input-label" id="lang-item-name-label">Produktname</label>
+            <input id="itemName" placeholder="z.B. Kuchen, Kaffee..." autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label class="input-label" id="lang-item-price-label">Preis (€)</label>
+            <input id="itemPrice" type="number" step="0.01" placeholder="0.00">
+        </div>
+        <button class="add-btn" id="saveItemBtn">Produkt Speichern</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="settingsOverlay">
+    <div class="add-drawer">
+        <div class="drawer-title" id="lang-settings-title">Einstellungen</div>
+        
+        <div class="input-group">
+            <label class="input-label" id="lang-setting-theme">Design Theme</label>
+            <div class="segmented-control">
+                <button class="segment-btn active" id="themeDarkBtn">🌙 Dark</button>
+                <button class="segment-btn" id="themeLightBtn">☀️ Light</button>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label class="input-label" id="lang-setting-lang">Sprache / Language</label>
+            <div class="segmented-control">
+                <button class="segment-btn active" id="langDeBtn">Deutsch</button>
+                <button class="segment-btn" id="langEnBtn">English</button>
+            </div>
+        </div>
+
+        <div class="drawer-section-title" id="lang-section-presets">Eigene Presets</div>
+        
+        <div class="preset-list-container" id="presetListContainer"></div>
+
+        <div class="input-group">
+            <label class="input-label" id="lang-save-preset-label">Aktuelles Layout speichern als:</label>
+            <div class="input-group-row">
+                <input id="newPresetName" placeholder="z.B. Frühstücks-Schicht" autocomplete="off">
+                <button class="add-btn" id="savePresetBtn" style="margin-top:0; width:auto; padding:0 12px;">Save</button>
+            </div>
+        </div>
+        
+        <button class="add-btn sec-btn" id="closeSettingsBtn" style="margin-top:8px;">OK</button>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const DENOMINATIONS = [
+        {val: 50, label: "50€"}, {val: 20, label: "20€"}, {val: 10, label: "10€"},
+        {val: 5, label: "5€"}, {val: 2, label: "2€"}, {val: 1, label: "1€"},
+        {val: 0.5, label: "0.50€"}, {val: 0.2, label: "0.20€"}, {val: 0.1, label: "0.10€"},
+        {val: 0.05, label: "0.05€"}, {val: 0.02, label: "0.02€"}, {val: 0.01, label: "0.01€"}
+    ];
+
+    const i18n = {
+        de: {
+            title: "Café Kasse", totalLabel: "Gesamtsumme", givenLabel: "Gegeben",
+            breakdownTitle: "💰 Wechselgeld Aufteilung", modalTitle: "Neues Produkt hinzufügen",
+            itemName: "Produktname", itemPrice: "Preis (€)", saveBtn: "Produkt Speichern",
+            settingsTitle: "Einstellungen", settingTheme: "Design Theme", settingLang: "Sprache / Language",
+            placeholderAmount: "€ Betrag", placeholderItemName: "z.B. Kuchen, Kaffee...",
+            change: "Rückgeld", tooLittle: "Zu wenig", invalidInput: "Bitte Namen & Preis eingeben",
+            alreadyExists: "Dieses Produkt existiert bereits!", fsFail: "Fullscreen fehlgeschlagen.",
+            fsBlock: "Fullscreen blockiert.", confirmDelete: "Wirklich alle Menüpunkte löschen?",
+            secPresets: "Eigene Presets", savePreset: "Aktuelles Menü speichern als:",
+            presetPlaceholder: "Preset Name...", saveSuccess: "Preset erfolgreich gespeichert!",
+            presetEmpty: "Keine Menüpunkte zum Speichern vorhanden.", presetEmptyList: "Keine Presets gespeichert"
+        },
+        en: {
+            title: "Cafe Cashier", totalLabel: "Total Sum", givenLabel: "Received",
+            breakdownTitle: "💰 Change Breakdown", modalTitle: "Add New Product",
+            itemName: "Product Name", itemPrice: "Price (€)", saveBtn: "Save Product",
+            settingsTitle: "Settings", settingTheme: "Theme", settingLang: "Language / Sprache",
+            placeholderAmount: "€ Amount", placeholderItemName: "e.g. Cake, Coffee...",
+            change: "Change", tooLittle: "Missing", invalidInput: "Please enter name & price",
+            alreadyExists: "This product already exists!", fsFail: "Fullscreen failed.",
+            fsBlock: "Fullscreen blocked.", confirmDelete: "Delete all menu items?",
+            secPresets: "Custom Presets", savePreset: "Save current layout as:",
+            presetPlaceholder: "Preset name...", saveSuccess: "Preset saved successfully!",
+            presetEmpty: "No items available to save into a preset.", presetEmptyList: "No presets saved yet"
+        }
+    };
+
+    let currentLang = 'de';
+    let total = 0;
+    let itemsMap = new Map();
+
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const paidAmountInput = document.getElementById('paidAmount');
+    const changeResultEl = document.getElementById('changeResult');
+    const breakdownDiv = document.getElementById('breakdown');
+    const breakdownGrid = document.getElementById('breakdownGrid');
+    const itemsContainer = document.getElementById('items');
+    const openModalBtn = document.getElementById('openModalBtn');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const saveItemBtn = document.getElementById('saveItemBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const deleteAllBtn = document.getElementById('deleteAllBtn');
+    const clearCountsBtn = document.getElementById('clearCountsBtn');
+    const itemNameInput = document.getElementById('itemName');
+    const itemPriceInput = document.getElementById('itemPrice');
+    const totalDisplay = document.getElementById('total');
+    
+    const themeDarkBtn = document.getElementById('themeDarkBtn');
+    const themeLightBtn = document.getElementById('themeLightBtn');
+    const langDeBtn = document.getElementById('langDeBtn');
+    const langEnBtn = document.getElementById('langEnBtn');
+    const presetListContainer = document.getElementById('presetListContainer');
+    const newPresetName = document.getElementById('newPresetName');
+    const savePresetBtn = document.getElementById('savePresetBtn');
+
+    function updateLanguage(lang) {
+        currentLang = lang;
+        document.querySelector('.app-title').textContent = i18n[lang].title;
+        document.getElementById('lang-total-label').textContent = i18n[lang].totalLabel;
+        document.getElementById('lang-given-label').textContent = i18n[lang].givenLabel;
+        document.getElementById('lang-breakdown-title').textContent = i18n[lang].breakdownTitle;
+        document.getElementById('lang-modal-title').textContent = i18n[lang].modalTitle;
+        document.getElementById('lang-item-name-label').textContent = i18n[lang].itemName;
+        document.getElementById('lang-item-price-label').textContent = i18n[lang].itemPrice;
+        document.getElementById('saveItemBtn').textContent = i18n[lang].saveBtn;
+        document.getElementById('lang-settings-title').textContent = i18n[lang].settingsTitle;
+        document.getElementById('lang-setting-theme').textContent = i18n[lang].settingTheme;
+        document.getElementById('lang-setting-lang').textContent = i18n[lang].settingLang;
+        document.getElementById('lang-section-presets').textContent = i18n[lang].secPresets;
+        document.getElementById('lang-save-preset-label').textContent = i18n[lang].savePreset;
+        
+        paidAmountInput.placeholder = i18n[lang].placeholderAmount;
+        itemNameInput.placeholder = i18n[lang].placeholderItemName;
+        newPresetName.placeholder = i18n[lang].presetPlaceholder;
+        
+        calculateChange();
+        renderPresetList();
+        itemsMap.forEach(item => {
+            item.card.querySelector('.item-price').textContent = `€${item.price.toFixed(2)} / ${currentLang === 'de' ? 'Stück' : 'piece'}`;
+            updateItemRowVisuals(item);
+        });
+    }
+
+    document.querySelectorAll('.cash-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = parseFloat(btn.getAttribute('data-amount'));
+            const currentPaid = parseFloat(paidAmountInput.value) || 0;
+            paidAmountInput.value = (currentPaid + val).toFixed(2);
+            calculateChange();
+        });
+    });
+
+    themeDarkBtn.addEventListener('click', () => {
+        themeDarkBtn.classList.add('active'); themeLightBtn.classList.remove('active');
+        document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    themeLightBtn.addEventListener('click', () => {
+        themeLightBtn.classList.add('active'); themeDarkBtn.classList.remove('active');
+        document.documentElement.setAttribute('data-theme', 'light');
+    });
+
+    langDeBtn.addEventListener('click', () => {
+        langDeBtn.classList.add('active'); langEnBtn.classList.remove('active');
+        updateLanguage('de');
+    });
+    langEnBtn.addEventListener('click', () => {
+        langEnBtn.classList.add('active'); langDeBtn.classList.remove('active');
+        updateLanguage('en');
+    });
+
+    function renderPresetList() {
+        const presets = JSON.parse(localStorage.getItem('cafe_kasse_presets') || '{}');
+        presetListContainer.innerHTML = "";
+        const keys = Object.keys(presets);
+        if (keys.length === 0) {
+            presetListContainer.innerHTML = `<div class="preset-list-empty">${i18n[currentLang].presetEmptyList}</div>`;
+            return;
+        }
+        keys.forEach(name => {
+            const row = document.createElement('div');
+            row.className = 'preset-row';
+            row.innerHTML = `
+                <button class="preset-load-btn">📂 ${name}</button>
+                <button class="item-trash-btn" style="opacity: 0.6;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+            `;
+            row.querySelector('.preset-load-btn').addEventListener('click', () => {
+                const selected = presets[name];
+                if (selected) {
+                    total = 0; itemsMap.clear(); itemsContainer.innerHTML = ""; paidAmountInput.value = "";
+                    selected.forEach(p => insertItemIntoDOM(p.name, p.price));
+                    updateTotal();
+                    settingsOverlay.classList.remove('active');
+                }
+            });
+            row.querySelector('.item-trash-btn').addEventListener('click', () => {
+                delete presets[name];
+                localStorage.setItem('cafe_kasse_presets', JSON.stringify(presets));
+                renderPresetList();
+            });
+            presetListContainer.appendChild(row);
+        });
+    }
+
+    savePresetBtn.addEventListener('click', () => {
+        const name = newPresetName.value.trim();
+        if (!name) return;
+        if (itemsMap.size === 0) {
+            showToast(i18n[currentLang].presetEmpty); return;
+        }
+        const presets = JSON.parse(localStorage.getItem('cafe_kasse_presets') || '{}');
+        const list = [];
+        itemsMap.forEach(item => {
+            list.push({ name: item.card.querySelector(".item-name").textContent, price: item.price });
+        });
+        presets[name] = list;
+        localStorage.setItem('cafe_kasse_presets', JSON.stringify(presets));
+        newPresetName.value = "";
+        showToast(i18n[currentLang].saveSuccess);
+        renderPresetList();
+    });
+
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    settingsBtn.addEventListener('click', () => { renderPresetList(); settingsOverlay.classList.add('active'); });
+    closeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove('active'));
+    paidAmountInput.addEventListener('input', calculateChange);
+    openModalBtn.addEventListener('click', () => { modalOverlay.classList.add("active"); setTimeout(() => itemNameInput.focus(), 250); });
+    modalOverlay.addEventListener('click', () => modalOverlay.classList.remove("active"));
+    settingsOverlay.addEventListener('click', () => settingsOverlay.classList.remove("active"));
+    saveItemBtn.addEventListener('click', handleAddItemClick);
+    deleteAllBtn.addEventListener('click', resetAll);
+    clearCountsBtn.addEventListener('click', resetCounts);
+    modalOverlay.querySelector('.add-drawer').addEventListener('click', (e) => e.stopPropagation());
+    settingsOverlay.querySelector('.add-drawer').addEventListener('click', (e) => e.stopPropagation());
+
+    function toggleFullscreen() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozRequestFullScreen && !document.msFullscreenElement) {
+            const requestFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msFullscreenElement;
+            if (requestFS) requestFS.call(docEl).catch(() => showToast(i18n[currentLang].fsFail));
+            else showToast(i18n[currentLang].fsBlock);
+        } else {
+            const exitFS = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+            if (exitFS) exitFS.call(document);
+        }
+    }
+
+    const fsChangeEvents = ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'];
+    fsChangeEvents.forEach(evt => {
+        document.addEventListener(evt, () => {
+            const isFS = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+            fullscreenBtn.textContent = isFS ? "✕" : "⛶ Fullscreen";
+        });
+    });
+
+    function showToast(msg) {
+        const container = document.getElementById("toastContainer");
+        container.innerHTML = `<div class="toast">${msg}</div>`;
+        setTimeout(() => { container.innerHTML = ""; }, 3500);
+    }
+
+    function updateTotal() {
+        totalDisplay.textContent = "€" + total.toFixed(2);
+        calculateChange();
+    }
+
+    function calculateChange() {
+        const paid = parseFloat(paidAmountInput.value) || 0;
+        const change = paid - total;
+        if (change > 0) {
+            changeResultEl.textContent = `${i18n[currentLang].change}: €${change.toFixed(2)}`;
+            changeResultEl.className = "change-result positive";
+            breakdownDiv.style.display = "block";
+            showBreakdown(change);
+        } else if (change < 0) {
+            changeResultEl.textContent = `${i18n[currentLang].tooLittle}: €${Math.abs(change).toFixed(2)}`;
+            changeResultEl.className = "change-result negative";
+            breakdownDiv.style.display = "none";
+        } else {
+            changeResultEl.textContent = `${i18n[currentLang].change}: €0.00`;
+            changeResultEl.className = "change-result";
+            breakdownDiv.style.display = "none";
+        }
+    }
+
+    function showBreakdown(amount) {
+        breakdownGrid.innerHTML = "";
+        let remaining = parseFloat(amount.toFixed(2));
+        DENOMINATIONS.forEach(d => {
+            if (remaining >= d.val) {
+                const qty = Math.floor(remaining / d.val);
+                remaining = parseFloat((remaining - qty * d.val).toFixed(2));
+                if (qty > 0) {
+                    const div = document.createElement("div");
+                    div.className = "denom";
+                    div.innerHTML = `<span class="denom-value">${d.label}</span><span>x${qty}</span>`;
+                    breakdownGrid.appendChild(div);
+                }
+            }
+        });
+    }
+
+    function updateItemRowVisuals(item) {
+        item.countEl.textContent = item.count;
+        if (item.count > 0) {
+            const sub = item.count * item.price;
+            item.subtotalEl.textContent = `${currentLang === 'de' ? 'Zwischensumme' : 'Subtotal'}: €${sub.toFixed(2)}`;
+            item.subtotalEl.style.display = "block";
+        } else {
+            item.subtotalEl.style.display = "none";
+        }
+    }
+
+    function handleAddItemClick() {
+        const rawName = itemNameInput.value.trim();
+        const price = parseFloat(itemPriceInput.value);
+        if (!rawName || isNaN(price) || price <= 0) {
+            showToast(i18n[currentLang].invalidInput); return;
+        }
+        const normName = rawName.toLowerCase().replace(/\s+/g, " ");
+        if (itemsMap.has(normName)) {
+            showToast(i18n[currentLang].alreadyExists); return;
+        }
+        insertItemIntoDOM(rawName, price);
+        itemNameInput.value = ""; itemPriceInput.value = "";
+        modalOverlay.classList.remove("active");
+    }
+
+    function insertItemIntoDOM(rawName, price) {
+        const normName = rawName.toLowerCase().replace(/\s+/g, " ");
+        const card = document.createElement("div");
+        card.className = "item-card glass";
+        card.innerHTML = `
+            <div class="item-info">
+                <div class="item-meta-row">
+                    <div class="item-name"></div>
+                    <button class="item-trash-btn" title="Delete">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                </div>
+                <div class="item-price">€${price.toFixed(2)} / ${currentLang === 'de' ? 'Stück' : 'piece'}</div>
+                <div class="item-subtotal"></div>
+            </div>
+            <div class="counter-capsule">
+                <button class="counter-btn minus-btn">-</button>
+                <span class="counter-value">0</span>
+                <button class="counter-btn plus-btn">+</button>
+            </div>
+        `;
+
+        card.querySelector(".item-name").textContent = rawName;
+        const subtotalEl = card.querySelector(".item-subtotal");
+        const countEl = card.querySelector(".counter-value");
+        const minusBtn = card.querySelector(".minus-btn");
+        const plusBtn = card.querySelector(".plus-btn");
+        const trashBtn = card.querySelector(".item-trash-btn");
+        
+        subtotalEl.style.display = "none";
+        const itemData = { normName, price, count: 0, card, subtotalEl, countEl };
+
+        minusBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            if (itemData.count > 0) {
+                itemData.count--; total -= price; if (total < 0) total = 0;
+                updateItemRowVisuals(itemData); updateTotal();
+            }
+        });
+
+        plusBtn.addEventListener("click", (e) => {
+            e.preventDefault(); itemData.count++; total += price;
+            updateItemRowVisuals(itemData); updateTotal();
+        });
+
+        trashBtn.addEventListener("click", (e) => {
+            e.preventDefault(); total -= (itemData.count * itemData.price); if (total < 0) total = 0;
+            card.remove(); itemsMap.delete(normName); updateTotal();
+        });
+
+        itemsMap.set(normName, itemData);
+        itemsContainer.appendChild(card);
+    }
+
+    function resetCounts() {
+        total = 0; paidAmountInput.value = "";
+        itemsMap.forEach(item => { item.count = 0; updateItemRowVisuals(item); });
+        updateTotal();
+    }
+
+    function resetAll() {
+        if (confirm(i18n[currentLang].confirmDelete)) {
+            total = 0; itemsMap.clear(); itemsContainer.innerHTML = ""; paidAmountInput.value = "";
+            updateTotal();
+        }
+    }
+
+    const sysLang = navigator.language || navigator.userLanguage;
+    if (sysLang.startsWith('en')) {
+        langEnBtn.classList.add('active'); langDeBtn.classList.remove('active');
+        updateLanguage('en');
+    } else {
+        updateLanguage('de');
+    }
+});
+</script>
+</body>
+</html>
